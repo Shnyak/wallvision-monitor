@@ -2,7 +2,7 @@ name: Validate monitor sources
 
 on:
   pull_request:
-    branches: [main, import/regmon02-sources]
+    branches: [main]
   push:
     branches: [main]
 
