@@ -10,25 +10,27 @@ This repository contains the monitor-side application and the platform integrati
 
 ## Current target
 
-The active device is a Raspberry Pi running Raspberry Pi OS Bookworm. The confirmed runtime hardware is:
+The active target is a Raspberry Pi running Raspberry Pi OS Bookworm. The confirmed runtime hardware is:
 
 - ILI9486 SPI display, 480×320, exposed as `/dev/fb1` (HDMI/KMS remains on the primary display).
 - ADS7846-compatible touchscreen, exposed as `/dev/input/event0`.
 - Display framebuffer driver `fb_ili9486`; observed on SPI0.0.
-- UI runs from `/home/shnyak/regmon02/main.py`; boot information screen is `boot_log.py`.
+- UI source: `main.py`; boot information screen: `boot_log.py`.
 
-The existing systemd service waits for the display and input devices, runs the boot information screen, then starts the UI. The currently running UI has the pages `viewpie`, `ha`, `system`, and `home`.
+The imported application sources are in the `import/regmon02-sources` branch. The current service and dependency baseline is being documented separately; it is not yet a portable installer.
 
 ## Planned repository contents
 
 - Monitor UI and touch navigation.
 - Display and touchscreen setup for Raspberry Pi OS Bookworm.
 - Boot information screen and network status.
-- systemd service and installation/update scripts.
+- WallVision Monitor systemd service and installation/update scripts.
 - Documentation and checks for supported hardware.
 
 ## Migration status
 
-The repository has been created and its project scope documented. The live application source has **not** yet been copied: the latest confirmed source location is the Raspberry Pi at `/home/shnyak/regmon02/`, and this GitHub connection cannot read that device's filesystem. No replacement implementation is being fabricated from partial logs or snippets.
+The initial source import is complete. Six Python files were copied from the device into the import branch and passed a Python syntax check at import time. A Wi-Fi touch-routing bug was identified and its correction is tracked in [PR #1](https://github.com/Shnyak/wallvision-monitor/pull/1).
 
-See [Migration status](docs/migration-status.md) for the exact source files needed to complete the first import.
+The current packaging work records the observed systemd unit and runtime dependencies. The Wi-Fi helper itself has not yet been imported or reviewed, and the installer is not ready. No package has been installed on the live device.
+
+See [Migration status](docs/migration-status.md) for the remaining work.
