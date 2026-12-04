@@ -19,7 +19,7 @@ ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do [ -e /dev/input/event0 ] && ex
 ExecStart=/usr/bin/python3 @APP_DIR@/main.py
 Restart=always
 RestartSec=3
-TimeoutStartSec=45
+TimeoutStartSec=90
 
 [Install]
 WantedBy=multi-user.target
