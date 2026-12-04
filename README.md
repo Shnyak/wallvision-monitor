@@ -24,13 +24,13 @@ Clone the repository, then run:
 ```bash
 git clone https://github.com/Shnyak/wallvision-monitor.git
 cd wallvision-monitor
-sudo ./packaging/install.sh
+sudo bash ./packaging/install.sh
 ```
 
 By default, the installer configures the service to run as the invoking sudo user; when invoked from a root shell it falls back to the existing `shnyak` account. Override this with:
 
 ```bash
-sudo WALLVISION_MONITOR_USER=your_user ./packaging/install.sh
+sudo WALLVISION_MONITOR_USER=your_user bash ./packaging/install.sh
 ```
 
 The selected user must already exist. The installer installs the Debian Python/system dependencies, copies the runtime into `/opt/wallvision-monitor`, adds the user to the `video` and `input` groups, installs the systemd unit, enables it, and starts it.
@@ -46,7 +46,7 @@ sudo systemctl restart wallvision-monitor
 To skip `apt-get update` when package indexes are already current:
 
 ```bash
-sudo WALLVISION_MONITOR_SKIP_APT_UPDATE=1 ./packaging/install.sh
+sudo WALLVISION_MONITOR_SKIP_APT_UPDATE=1 bash ./packaging/install.sh
 ```
 
 ## Important installation boundaries
