@@ -1,0 +1,25 @@
+[Unit]
+Description=WallVision Monitor touchscreen interface
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=simple
+User=@APP_USER@
+Group=@APP_GROUP@
+SupplementaryGroups=video input
+WorkingDirectory=@APP_DIR@
+Environment=PYTHONUNBUFFERED=1
+
+# Wait for the SPI framebuffer and touchscreen without changing boot overlays.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do [ -e /dev/fb1 ] && exit 0; sleep 1; done; exit 1'
+ExecStartPre=/usr/bin/python3 @APP_DIR@/boot_log.py
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do [ -e /dev/input/event0 ] && exit 0; sleep 1; done; exit 1'
+
+ExecStart=/usr/bin/python3 @APP_DIR@/main.py
+Restart=always
+RestartSec=3
+TimeoutStartSec=45
+
+[Install]
+WantedBy=multi-user.target
