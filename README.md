@@ -8,29 +8,66 @@ This repository contains the monitor-side application and the platform integrati
 - [wallvision-home-assistant-integration](https://github.com/Shnyak/wallvision-home-assistant-integration) — Home Assistant integration.
 - [wallvision-camera](https://github.com/Shnyak/wallvision-camera) — camera-network configuration.
 
-## Current target
+## Supported target
 
-The active target is a Raspberry Pi running Raspberry Pi OS Bookworm. The confirmed runtime hardware is:
-
-- ILI9486 SPI display, 480×320, exposed as `/dev/fb1` (HDMI/KMS remains on the primary display).
-- ADS7846-compatible touchscreen, exposed as `/dev/input/event0`.
+- Raspberry Pi OS Bookworm (Debian 12).
+- Raspberry Pi architecture: `armhf` or `arm64`.
+- ILI9486 SPI display, 480×320, exposed as `/dev/fb1`.
+- ADS7846-compatible touchscreen, currently expected as `/dev/input/event0`.
 - Display framebuffer driver `fb_ili9486`; observed on SPI0.0.
-- UI source: `main.py`; boot information screen: `boot_log.py`.
+- HDMI/KMS remains the primary display.
 
-The imported application sources are in the `import/regmon02-sources` branch. The current service and dependency baseline is being documented separately; it is not yet a portable installer.
+## Install from a checkout
 
-## Planned repository contents
+Clone the repository, then run:
 
-- Monitor UI and touch navigation.
-- Display and touchscreen setup for Raspberry Pi OS Bookworm.
-- Boot information screen and network status.
-- WallVision Monitor systemd service and installation/update scripts.
-- Documentation and checks for supported hardware.
+```bash
+git clone https://github.com/Shnyak/wallvision-monitor.git
+cd wallvision-monitor
+sudo ./packaging/install.sh
+```
 
-## Migration status
+By default, the installer configures the service to run as the invoking sudo user; when invoked from a root shell it falls back to the existing `shnyak` account. Override this with:
 
-The initial source import is complete. Six Python files were copied from the device into the import branch and passed a Python syntax check at import time. A Wi-Fi touch-routing bug was identified and its correction is tracked in [PR #1](https://github.com/Shnyak/wallvision-monitor/pull/1).
+```bash
+sudo WALLVISION_MONITOR_USER=your_user ./packaging/install.sh
+```
 
-The current packaging work records the observed systemd unit and runtime dependencies. The Wi-Fi helper itself has not yet been imported or reviewed, and the installer is not ready. No package has been installed on the live device.
+The selected user must already exist. The installer installs the Debian Python/system dependencies, copies the runtime into `/opt/wallvision-monitor`, adds the user to the `video` and `input` groups, installs the systemd unit, enables it, and starts it.
 
-See [Migration status](docs/migration-status.md) for the remaining work.
+Useful commands:
+
+```bash
+systemctl status wallvision-monitor
+journalctl -u wallvision-monitor -f
+sudo systemctl restart wallvision-monitor
+```
+
+To skip `apt-get update` when package indexes are already current:
+
+```bash
+sudo WALLVISION_MONITOR_SKIP_APT_UPDATE=1 ./packaging/install.sh
+```
+
+## Important installation boundaries
+
+The installer deliberately does **not**:
+
+- edit `/boot/firmware/config.txt`, enable SPI, or install display/touch kernel overlays;
+- change touchscreen calibration or assume that `event0` is a permanent device identifier;
+- install or replace `/usr/local/sbin/regmon02-wifi-connect`;
+- add or broaden sudoers permissions;
+- change the existing WallVision camera-wall installation.
+
+The Wi-Fi screen calls the legacy helper `/usr/local/sbin/regmon02-wifi-connect`. Its source has not yet been imported and reviewed. If it is absent, or its existing sudo permission is missing for the selected service user, Wi-Fi configuration from the UI will not work. The installer reports this and leaves sudoers untouched.
+
+The current service expects `/dev/fb1` and `/dev/input/event0`. Display overlay setup and stable touchscreen identification must be verified for the target device before first boot. Missing devices are reported in the service logs; the installer does not guess boot configuration.
+
+## Development validation
+
+```bash
+python3 -m compileall -q .
+bash -n packaging/install.sh
+```
+
+See [hardware notes](docs/hardware.md), [runtime dependencies](docs/runtime-dependencies.md), and [migration status](docs/migration-status.md).
