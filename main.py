@@ -501,7 +501,7 @@ def handle_touch(x, y):
             render()
         return
 
-    if True:
+    if PAGE == "wifi_password":
         if 86 <= sy < 234:
             row = (sy - 86) // 37
             if row < 4:
