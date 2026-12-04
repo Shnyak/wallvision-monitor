@@ -1,7 +1,6 @@
 # Runtime dependencies and service baseline
 
-This document records the packages and service configuration observed on the
-RegMon02 device. It is a migration baseline, not an installer specification.
+This document records the packages and service configuration observed on the active monitor device. It is a migration baseline, not an installer specification.
 
 ## Confirmed Python modules
 
@@ -13,42 +12,30 @@ RegMon02 device. It is a migration baseline, not an installer specification.
 
 ## Confirmed system packages and commands
 
-- `network-manager` — `nmcli` and NetworkManager integration
+- `network-manager` — NetworkManager integration
 - `sudo` — the UI invokes the Wi-Fi helper through sudo
 - `iw` — provides `iwgetid`, used to display the current SSID
 - `iproute2` — provides `ip`, used for interface addresses and routing
 - DejaVu Sans fonts — used by boot and UI screens
 
-Only the first three package versions above were explicitly captured in the
-device inventory. The remaining package names are runtime requirements inferred
-from commands in the imported sources and should be verified before packaging.
+Only the first three package versions above were explicitly captured in the device inventory. The remaining package names are runtime requirements inferred from the imported sources and should be verified before packaging.
 
 ## Wi-Fi helper contract
 
-The UI calls:
+The UI calls the existing device helper:
 
 ```text
 sudo /usr/local/sbin/regmon02-wifi-connect
 ```
 
-It sends three newline-separated values on stdin: selected SSID, security type,
-and password. It expects exit status 0 and exactly `OK` on stdout for success.
-The helper source has not yet been imported or reviewed, so it must not be
-replaced by an unverified implementation.
+It sends three newline-separated values on stdin: selected SSID, security type, and password. It expects exit status 0 and exactly `OK` on stdout for success.
 
-The device currently has a dedicated sudoers allowance for this helper. The
-observed account also has broader passwordless sudo privileges; the installer
-must not silently modify sudoers or claim that the helper allowance is the
-only privilege available.
+The helper source has not yet been imported or reviewed, so it must not be replaced by an unverified implementation. The observed device has a dedicated sudoers allowance for this helper. The installer must not silently modify sudoers or broaden privileges.
 
-## Service
+## Service baseline
 
-The observed unit is preserved in
-`packaging/systemd/regmon02.service`. It is intentionally device-specific:
-it uses account `shnyak`, the existing working directory
-`/home/shnyak/regmon02`, framebuffer `/dev/fb1`, and touchscreen
-`/dev/input/event0`.
+The observed unit is preserved as `packaging/systemd/wallvision-monitor.service`. It currently references the existing device installation path `/home/shnyak/regmon02`, account `shnyak`, framebuffer `/dev/fb1`, and touchscreen `/dev/input/event0`.
 
-Before turning this baseline into a package unit, make the installation path
-and service account configurable and verify device-node stability. Do not
-install or enable this unit on the live device as part of source migration.
+These values are retained to document the working installation. Before creating a portable package, define the final application path and service account, then verify stable device identification rather than assuming that `event0` is permanent.
+
+Do not install or enable this unit on the live device as part of source migration.
