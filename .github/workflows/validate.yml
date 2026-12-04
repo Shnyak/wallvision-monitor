@@ -19,3 +19,10 @@ jobs:
           python-version: "3.11"
       - name: Compile Python sources
         run: python -m compileall -q .
+      - name: Validate installer shell syntax
+        run: bash -n packaging/install.sh
+      - name: Validate systemd template placeholders
+        run: |
+          grep -q '^User=@APP_USER@$' packaging/systemd/wallvision-monitor.service.in
+          grep -q '^Group=@APP_GROUP@$' packaging/systemd/wallvision-monitor.service.in
+          grep -q '^WorkingDirectory=@APP_DIR@$' packaging/systemd/wallvision-monitor.service.in
