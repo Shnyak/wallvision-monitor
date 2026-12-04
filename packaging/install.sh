@@ -32,6 +32,7 @@ esac
 APP_USER="${WALLVISION_MONITOR_USER:-${SUDO_USER:-shnyak}}"
 [[ "$APP_USER" =~ ^[a-z_][a-z0-9_-]*\$?$ ]] || die "Некорректное имя пользователя: $APP_USER"
 id "$APP_USER" >/dev/null 2>&1 || die "Пользователь '$APP_USER' не существует. Создай обычного пользователя или задай WALLVISION_MONITOR_USER."
+[[ "$APP_USER" != "root" ]] || die "Служба не должна работать от root. Укажи обычного пользователя через WALLVISION_MONITOR_USER."
 APP_GROUP="$(id -gn "$APP_USER")"
 
 command -v apt-get >/dev/null 2>&1 || die "Не найден apt-get."
