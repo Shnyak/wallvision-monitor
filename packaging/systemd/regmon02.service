@@ -1,5 +1,5 @@
 [Unit]
-Description=RegMon02 Touchscreen Interface
+Description=WallVision Monitor touchscreen interface
 After=local-fs.target
 Wants=local-fs.target
 
