@@ -20,7 +20,9 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Validate installer shell syntax
-        run: bash -n packaging/install.sh
+        run: bash -n packaging/install.sh packaging/lib/platform.sh packaging/tests/test-platform.sh
+      - name: Test OS and architecture policy
+        run: bash packaging/tests/test-platform.sh
       - name: Validate systemd template placeholders
         run: |
           grep -q '^User=@APP_USER@$' packaging/systemd/wallvision-monitor.service.in
