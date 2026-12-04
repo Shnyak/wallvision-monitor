@@ -1,30 +1,32 @@
-# Initial source migration
+# WallVision Monitor migration status
 
-## Destination
+## Source import
 
-This repository is the home for the RegMon02 monitor application and its display/touchscreen integration. It does not replace the separate camera-network repository or the WallVision video-wall application.
+The first application source import is available in branch `import/regmon02-sources`:
 
-## Confirmed source on the device
+- `main.py` — monitor UI and touch navigation.
+- `boot_log.py` — boot information screen.
+- `boot_screen.py` — boot screen helper.
+- `preview_viewpie.py` — preview/diagnostic utility.
+- `update_navigation.py` — one-off navigation update utility.
+- `modules/system_stats.py` — system statistics.
 
-The latest confirmed running installation is:
+The import excluded backup copies, caches, logs, and bytecode. The six imported Python files passed a syntax compilation check at import time.
 
-- `/home/shnyak/regmon02/main.py` — monitor UI.
-- `/home/shnyak/regmon02/boot_log.py` — boot information screen.
-- `/etc/systemd/system/regmon02.service` — startup unit.
+## Current review and packaging work
 
-The service is enabled and active. Its startup sequence waits for `/dev/fb1` and `/dev/input/event0`, runs `boot_log.py`, then starts `main.py`. The UI log confirms that touch input initializes successfully.
+- [PR #1](https://github.com/Shnyak/wallvision-monitor/pull/1) fixes touch routing so Wi-Fi password keyboard handling is limited to the password page.
+- [PR #2](https://github.com/Shnyak/wallvision-monitor/pull/2) records the observed systemd service and runtime dependency baseline.
+- The service baseline uses the existing account and paths on the device. It is evidence for migration, not yet a portable installation unit.
+- The Wi-Fi helper `/usr/local/sbin/regmon02-wifi-connect` is invoked by the UI but its source has not yet been imported or reviewed. Do not replace it with an invented implementation.
 
-## Required first import
+## Remaining before an installable release
 
-Before creating an installable release, import and review:
+1. Complete review of the UI, touch handling, background tasks, and error paths.
+2. Import/review the Wi-Fi helper without exposing credentials.
+3. Confirm the full display/touch boot configuration and required assets.
+4. Define a portable installation layout and service account strategy.
+5. Build and test a Debian package without Docker.
+6. Test installation and rollback separately before touching the live device.
 
-- the complete `main.py` and `boot_log.py`;
-- the exact `regmon02.service` unit;
-- display/touch overlay lines and related settings from `/boot/firmware/config.txt`;
-- any local assets, fonts, configuration files, and Python dependency list used by the application.
-
-Do not commit passwords, Wi-Fi credentials, API tokens, private camera URLs, or other device-specific secrets.
-
-## Important limitation
-
-The GitHub repository connection can write repository content, but it has no SSH or filesystem access to the Raspberry Pi. The full current application source was not present in the accessible GitHub repositories or the available project files when this migration began. Therefore this initial commit documents the verified target and migration boundary; it does not claim that the application has already been migrated.
+No installation, service restart, or configuration change has been performed on the live Raspberry Pi as part of this repository migration.
