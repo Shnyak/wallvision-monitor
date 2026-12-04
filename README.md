@@ -2,24 +2,23 @@
 
 Raspberry Pi companion display and touch UI for the WallVision ecosystem.
 
-This repository contains the monitor-side application and the platform integration needed to bring up its SPI display, touchscreen, boot screen, and local UI. It is separate from:
+This repository contains the optional monitor-side touchscreen application and its platform integration. The browser-based WallVision Web Manager and Matter Bridge belong to the WallVision core repository and do not require this display service.
 
-- [wallvision](https://github.com/Shnyak/wallvision) — camera wall / video rendering.
-- [wallvision-home-assistant-integration](https://github.com/Shnyak/wallvision-home-assistant-integration) — Home Assistant integration.
+Related projects:
+- [wallvision](https://github.com/Shnyak/wallvision) — camera wall, HTTP API, Web Manager and Matter Bridge.
+- [wallvision-home-assistant-integration](https://github.com/Shnyak/wallvision-home-assistant-integration) — legacy/native Home Assistant integration.
 - [wallvision-camera](https://github.com/Shnyak/wallvision-camera) — camera-network configuration.
 
-## Supported target
+## Supported platform matrix
 
-- Raspberry Pi OS Bookworm (Debian 12).
-- Raspberry Pi architecture: `armhf` or `arm64`.
-- ILI9486 SPI display, 480×320, exposed as `/dev/fb1`.
-- ADS7846-compatible touchscreen, currently expected as `/dev/input/event0`.
-- Display framebuffer driver `fb_ili9486`; observed on SPI0.0.
-- HDMI/KMS remains the primary display.
+| Raspberry Pi OS | Debian | Architectures |
+|---|---:|---|
+| Bookworm | 12 | `armhf`, `arm64` |
+| Trixie | 13 | `armhf`, `arm64` |
+
+RegMon02's approved target is Raspberry Pi OS Lite Trixie 64-bit (`arm64`). Bookworm remains supported for existing installations. The display is optional: the package can be installed in headless mode, and the Waveshare UI can be enabled later.
 
 ## Install from a checkout
-
-Clone the repository, then run:
 
 ```bash
 git clone https://github.com/Shnyak/wallvision-monitor.git
@@ -27,15 +26,23 @@ cd wallvision-monitor
 sudo bash ./packaging/install.sh
 ```
 
-By default, the installer configures the service to run as the invoking sudo user; when invoked from a root shell it falls back to the existing `shnyak` account. Override this with:
+By default, the installer configures the display service only when both `/dev/fb1` and `/dev/input/event0` already exist. Otherwise it installs the monitor files and dependencies in headless mode without enabling the display service.
+
+To explicitly skip the Waveshare display:
 
 ```bash
-sudo WALLVISION_MONITOR_USER=your_user bash ./packaging/install.sh
+sudo WALLVISION_MONITOR_DISPLAY=0 bash ./packaging/install.sh
 ```
 
-The selected user must already exist. The installer installs the Debian Python/system dependencies, copies the runtime into `/opt/wallvision-monitor`, adds the user to the `video` and `input` groups, installs the systemd unit, enables it, and starts it.
+To explicitly enable the display service (requires the framebuffer and touchscreen devices to be configured first):
 
-Useful commands:
+```bash
+sudo WALLVISION_MONITOR_DISPLAY=1 bash ./packaging/install.sh
+```
+
+The service runs as the invoking sudo user; when invoked from a root shell it falls back to the existing `shnyak` account. Override this with `WALLVISION_MONITOR_USER=your_user`. The selected user must already exist.
+
+Useful commands when display mode is enabled:
 
 ```bash
 systemctl status wallvision-monitor
@@ -43,16 +50,11 @@ journalctl -u wallvision-monitor -f
 sudo systemctl restart wallvision-monitor
 ```
 
-To skip `apt-get update` when package indexes are already current:
-
-```bash
-sudo WALLVISION_MONITOR_SKIP_APT_UPDATE=1 bash ./packaging/install.sh
-```
+To skip `apt-get update` when package indexes are already current, set `WALLVISION_MONITOR_SKIP_APT_UPDATE=1`.
 
 ## Important installation boundaries
 
 The installer deliberately does **not**:
-
 - edit `/boot/firmware/config.txt`, enable SPI, or install display/touch kernel overlays;
 - change touchscreen calibration or assume that `event0` is a permanent device identifier;
 - install or replace `/usr/local/sbin/regmon02-wifi-connect`;
@@ -61,13 +63,12 @@ The installer deliberately does **not**:
 
 The Wi-Fi screen calls the legacy helper `/usr/local/sbin/regmon02-wifi-connect`. Its source has not yet been imported and reviewed. If it is absent, or its existing sudo permission is missing for the selected service user, Wi-Fi configuration from the UI will not work. The installer reports this and leaves sudoers untouched.
 
-The current service expects `/dev/fb1` and `/dev/input/event0`. Display overlay setup and stable touchscreen identification must be verified for the target device before first boot. Missing devices are reported in the service logs; the installer does not guess boot configuration.
-
 ## Development validation
 
 ```bash
 python3 -m compileall -q .
 bash -n packaging/install.sh
+bash packaging/tests/test-platform.sh
 ```
 
 See [hardware notes](docs/hardware.md), [runtime dependencies](docs/runtime-dependencies.md), and [migration status](docs/migration-status.md).
