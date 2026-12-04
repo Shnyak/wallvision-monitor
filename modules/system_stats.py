@@ -85,10 +85,18 @@ def get_network_info():
 
     wifi_ip = address("wlan0")
     lan_ip = address("eth0")
-    route = command(["ip", "route", "get", "1.1.1.1"])
-    active = "wlan0" if " dev wlan0 " in f" {route} " else (
-        "eth0" if " dev eth0 " in f" {route} " else ""
-    )
+    # Determine the active interface from the kernel default route. This
+    # works on isolated networks where probing a public IP is not reliable.
+    routes = command(["ip", "route", "show", "default"])
+    active = ""
+    for route in routes.splitlines():
+        fields = route.split()
+        if "dev" not in fields:
+            continue
+        dev_index = fields.index("dev") + 1
+        if dev_index < len(fields) and fields[dev_index] in ("wlan0", "eth0"):
+            active = fields[dev_index]
+            break
 
     return {
         "ssid": ssid,
