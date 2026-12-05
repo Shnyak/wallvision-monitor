@@ -14,7 +14,12 @@ die() { printf '[%s uninstall] ERROR: %s\n' "$APP_NAME" "$*" >&2; exit 1; }
 [[ "$#" -eq 1 && "$1" == "--yes" ]] || die "Для подтверждения укажи единственный аргумент --yes."
 
 if command -v systemctl >/dev/null 2>&1; then
-    systemctl disable --now "$SERVICE_NAME" >/dev/null 2>&1 || true
+    if systemctl is-active --quiet "$SERVICE_NAME"; then
+        systemctl stop "$SERVICE_NAME" || die "Не удалось остановить службу $SERVICE_NAME; файлы не удалены."
+    fi
+    if systemctl is-enabled --quiet "$SERVICE_NAME"; then
+        systemctl disable "$SERVICE_NAME" || die "Не удалось отключить автозапуск $SERVICE_NAME; файлы не удалены."
+    fi
 fi
 rm -rf -- "$APP_DIR"
 rm -f -- "$UNIT_PATH"
