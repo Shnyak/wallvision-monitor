@@ -56,20 +56,20 @@ fi
 systemctl is-enabled "$SERVICE_NAME" > "$BACKUP_DIR/service-enabled" 2>/dev/null || printf 'disabled\n' > "$BACKUP_DIR/service-enabled"
 systemctl is-active "$SERVICE_NAME" > "$BACKUP_DIR/service-active" 2>/dev/null || printf 'inactive\n' > "$BACKUP_DIR/service-active"
 
-rollback_on_error() {
-    local status=$?
-    trap - ERR
-    if [[ "$CHANGES_STARTED" -eq 1 ]]; then
-        log "Ошибка установки; восстанавливаю предыдущую версию из $BACKUP_DIR."
-        bash "$SOURCE_DIR/packaging/rollback.sh" "$BACKUP_ID" || log "ОШИБКА: автоматический откат не завершился. Запусти packaging/rollback.sh $BACKUP_ID вручную."
-    fi
-    exit "$status"
-}
 cleanup() {
     [[ -z "$TMP_UNIT" ]] || rm -f "$TMP_UNIT"
 }
-trap rollback_on_error ERR
-trap cleanup EXIT
+on_exit() {
+    local status=$?
+    trap - EXIT ERR
+    if [[ "$status" -ne 0 && "$CHANGES_STARTED" -eq 1 ]]; then
+        log "Ошибка установки; восстанавливаю предыдущую версию из $BACKUP_DIR."
+        bash "$SOURCE_DIR/packaging/rollback.sh" "$BACKUP_ID" || log "ОШИБКА: автоматический откат не завершился. Запусти packaging/rollback.sh $BACKUP_ID вручную."
+    fi
+    cleanup
+    exit "$status"
+}
+trap on_exit EXIT
 
 log "Устанавливаю системные и Python-зависимости."
 if [[ "${WALLVISION_MONITOR_SKIP_APT_UPDATE:-0}" != "1" ]]; then
