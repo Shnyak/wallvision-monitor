@@ -18,4 +18,11 @@ for pair in "bullseye armhf" "sid arm64" "trixie amd64" "bookworm i386" "unknown
     fi
 done
 
-printf 'Platform compatibility tests passed.\n'
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/sys/event3/device" "$tmp/dev"
+printf 'ADS7846 Touchscreen\n' > "$tmp/sys/event3/device/name"
+: > "$tmp/dev/event3"
+WALLVISION_MONITOR_SYSFS_ROOT="$tmp/sys" WALLVISION_MONITOR_DEV_ROOT="$tmp/dev" \
+    wallvision_monitor_find_touch_device | grep -Fx "$tmp/dev/event3" >/dev/null
+printf 'Platform and touchscreen detection tests passed.\n'

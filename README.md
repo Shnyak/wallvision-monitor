@@ -26,7 +26,7 @@ cd wallvision-monitor
 sudo bash ./packaging/install.sh
 ```
 
-By default, the installer configures the display service only when both `/dev/fb1` and `/dev/input/event0` already exist. Otherwise it installs the monitor files and dependencies in headless mode without enabling the display service.
+By default, the installer configures the display service only when `/dev/fb1` and a touchscreen identified by its kernel-reported device name are present. It no longer assumes the touchscreen is `/dev/input/event0`; an explicit stable path can be set with `WALLVISION_MONITOR_TOUCH_DEVICE`. Otherwise it installs the monitor files and dependencies in headless mode without enabling the display service.
 
 To explicitly skip the Waveshare display:
 
@@ -64,7 +64,7 @@ Rollback restores only the Monitor application directory and its systemd unit. I
 
 The installer deliberately does **not**:
 - edit `/boot/firmware/config.txt`, enable SPI, or install display/touch kernel overlays;
-- change touchscreen calibration or assume that `event0` is a permanent device identifier;
+- change touchscreen calibration or assume that Linux assigns the touchscreen to a fixed `eventN` number;
 - install or replace `/usr/local/sbin/regmon02-wifi-connect`;
 - add or broaden sudoers permissions;
 - change the existing WallVision camera-wall installation.

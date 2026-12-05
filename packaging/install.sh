@@ -103,7 +103,7 @@ chown -R "$APP_USER:$APP_GROUP" "$APP_DIR"
 DISPLAY_MODE="${WALLVISION_MONITOR_DISPLAY:-auto}"
 case "$DISPLAY_MODE" in
     auto)
-        if [[ -e /dev/fb1 && -e /dev/input/event0 ]]; then
+        if [[ -e /dev/fb1 ]] && wallvision_monitor_find_touch_device >/dev/null; then
             ENABLE_DISPLAY=1
         else
             ENABLE_DISPLAY=0
@@ -122,7 +122,7 @@ esac
 
 if [[ "$ENABLE_DISPLAY" -eq 1 ]]; then
     [[ -e /dev/fb1 ]] || die "Режим дисплея включён, но /dev/fb1 отсутствует."
-    [[ -e /dev/input/event0 ]] || die "Режим дисплея включён, но /dev/input/event0 отсутствует."
+    wallvision_monitor_find_touch_device >/dev/null || die "Режим дисплея включён, но совместимый touchscreen input device не найден."
     log "Настраиваю дисплейную службу от имени '$APP_USER'."
     TMP_UNIT="$(mktemp)"
     sed \

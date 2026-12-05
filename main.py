@@ -4,6 +4,7 @@ import struct
 import time
 import subprocess
 import threading
+import glob
 import numpy as np
 from array import array
 from PIL import Image, ImageDraw, ImageFont
@@ -14,7 +15,40 @@ HEIGHT = 320
 NAV_WIDTH = 48
 CONTENT_WIDTH = WIDTH - NAV_WIDTH
 FB = "/dev/fb1"
-TOUCH = "/dev/input/event0"
+TOUCH = None
+
+def resolve_touch_device():
+    override = os.environ.get("WALLVISION_MONITOR_TOUCH_DEVICE")
+    if override:
+        if not os.path.exists(override):
+            raise RuntimeError(f"Configured touchscreen device does not exist: {override}")
+        return override
+
+    sysfs_root = os.environ.get("WALLVISION_MONITOR_SYSFS_ROOT", "/sys/class/input")
+    device_root = os.environ.get("WALLVISION_MONITOR_DEV_ROOT", "/dev/input")
+    matches = []
+    markers = ("ads7846", "touchscreen", "ft5", "goodix", "stmpe", "ili")
+    for name_path in glob.glob(os.path.join(sysfs_root, "event*", "device", "name")):
+        try:
+            with open(name_path, "r", encoding="utf-8", errors="replace") as source:
+                name = source.read().strip()
+        except OSError:
+            continue
+        lowered = name.lower()
+        if "touchpad" in lowered or not any(marker in lowered for marker in markers):
+            continue
+        event_name = name_path.split(os.sep)[-3]
+        device_path = os.path.join(device_root, event_name)
+        if not os.path.exists(device_path):
+            continue
+        priority = 0 if "ads7846" in lowered else (1 if "touchscreen" in lowered else 2)
+        matches.append((priority, event_name, device_path))
+    if not matches:
+        raise RuntimeError(
+            "Touchscreen not found. Set WALLVISION_MONITOR_TOUCH_DEVICE to a stable /dev/input/by-path device."
+        )
+    matches.sort()
+    return matches[0][2]
 
 # Измеренные границы сенсора после калибровки
 X_MIN, X_MAX = 191, 3675
@@ -619,7 +653,9 @@ def main():
     print("RegMon02 UI starting", flush=True)
     render()
 
-    fd = os.open(TOUCH, os.O_RDONLY | os.O_NONBLOCK)
+    touch_device = resolve_touch_device()
+    print(f"Using touchscreen: {touch_device}", flush=True)
+    fd = os.open(touch_device, os.O_RDONLY | os.O_NONBLOCK)
     event_format = "<llHHi"
     event_size = struct.calcsize(event_format)
     buffer = bytearray()
