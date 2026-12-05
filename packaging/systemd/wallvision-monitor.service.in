@@ -15,7 +15,7 @@ EnvironmentFile=-/etc/default/wallvision-monitor
 # Wait for the SPI framebuffer and touchscreen without changing boot overlays.
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do [ -e /dev/fb1 ] && exit 0; sleep 1; done; exit 1'
 ExecStartPre=/usr/bin/python3 @APP_DIR@/boot_log.py
-ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do for n in /sys/class/input/event*/device/name; do [ -r "$n" ] || continue; grep -Eiq "ADS7846|touchscreen|FT5|Goodix|STMPE|ILI" "$n" || continue; event=$(basename "$(dirname "$(dirname "$n")")"); [ -e "/dev/input/$event" ] && exit 0; done; sleep 1; done; exit 1'
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do [ -z "${WALLVISION_MONITOR_TOUCH_DEVICE:-}" ] || [ ! -e "$WALLVISION_MONITOR_TOUCH_DEVICE" ] || exit 0; for n in /sys/class/input/event*/device/name; do [ -r "$n" ] || continue; grep -Eiq "ADS7846|touchscreen|FT5|Goodix|STMPE|ILI" "$n" || continue; event=$(basename "$(dirname "$(dirname "$n")")"); [ -e "/dev/input/$event" ] && exit 0; done; sleep 1; done; exit 1'
 
 ExecStart=/usr/bin/python3 @APP_DIR@/main.py
 Restart=always
