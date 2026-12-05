@@ -18,7 +18,7 @@ die() { printf '[%s] ERROR: %s\n' "$APP_NAME" "$*" >&2; exit 1; }
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 
-for file in main.py boot_log.py modules/system_stats.py "$SERVICE_TEMPLATE" packaging/lib/platform.sh; do
+for file in main.py boot_log.py boot_screen.py modules/system_stats.py "$SERVICE_TEMPLATE" packaging/lib/platform.sh; do
     [[ -f "$SOURCE_DIR/$file" ]] || die "Не найден файл проекта: $file"
 done
 
