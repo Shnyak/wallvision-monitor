@@ -6,6 +6,11 @@ APP_DIR="/opt/wallvision-monitor"
 SERVICE_NAME="wallvision-monitor.service"
 SERVICE_TEMPLATE="packaging/systemd/wallvision-monitor.service.in"
 WIFI_HELPER="/usr/local/sbin/regmon02-wifi-connect"
+BACKUP_ROOT="/var/backups/wallvision-monitor"
+BACKUP_ID="$(date +%Y%m%d%H%M%S)-$"
+BACKUP_DIR="$BACKUP_ROOT/$BACKUP_ID"
+CHANGES_STARTED=0
+TMP_UNIT=""
 
 log() { printf '[%s] %s\n' "$APP_NAME" "$*"; }
 die() { printf '[%s] ERROR: %s\n' "$APP_NAME" "$*" >&2; exit 1; }
@@ -36,6 +41,36 @@ APP_GROUP="$(id -gn "$APP_USER")"
 command -v apt-get >/dev/null 2>&1 || die "Не найден apt-get."
 command -v systemctl >/dev/null 2>&1 || die "Не найден systemctl."
 
+# Keep a root-only snapshot of the previous app and unit. The rollback script
+# restores only files owned by this installer; it never touches user data,
+# camera configuration or the legacy Wi-Fi helper.
+install -d -m 0700 "$BACKUP_DIR"
+if [[ -d "$APP_DIR" ]]; then
+    touch "$BACKUP_DIR/had_app"
+    cp -a "$APP_DIR" "$BACKUP_DIR/app"
+fi
+if [[ -e "/etc/systemd/system/$SERVICE_NAME" ]]; then
+    touch "$BACKUP_DIR/had_service"
+    cp -a "/etc/systemd/system/$SERVICE_NAME" "$BACKUP_DIR/service"
+fi
+systemctl is-enabled "$SERVICE_NAME" > "$BACKUP_DIR/service-enabled" 2>/dev/null || printf 'disabled\n' > "$BACKUP_DIR/service-enabled"
+systemctl is-active "$SERVICE_NAME" > "$BACKUP_DIR/service-active" 2>/dev/null || printf 'inactive\n' > "$BACKUP_DIR/service-active"
+
+rollback_on_error() {
+    local status=$?
+    trap - ERR
+    if [[ "$CHANGES_STARTED" -eq 1 ]]; then
+        log "Ошибка установки; восстанавливаю предыдущую версию из $BACKUP_DIR."
+        bash "$SOURCE_DIR/packaging/rollback.sh" "$BACKUP_ID" || log "ОШИБКА: автоматический откат не завершился. Запусти packaging/rollback.sh $BACKUP_ID вручную."
+    fi
+    exit "$status"
+}
+cleanup() {
+    [[ -z "$TMP_UNIT" ]] || rm -f "$TMP_UNIT"
+}
+trap rollback_on_error ERR
+trap cleanup EXIT
+
 log "Устанавливаю системные и Python-зависимости."
 if [[ "${WALLVISION_MONITOR_SKIP_APT_UPDATE:-0}" != "1" ]]; then
     apt-get update
@@ -57,6 +92,7 @@ for group in video input; do
 done
 
 log "Размещаю приложение в $APP_DIR."
+CHANGES_STARTED=1
 install -d -m 0755 "$APP_DIR/modules"
 install -m 0644 "$SOURCE_DIR/main.py" "$APP_DIR/main.py"
 install -m 0644 "$SOURCE_DIR/boot_log.py" "$APP_DIR/boot_log.py"
@@ -89,7 +125,6 @@ if [[ "$ENABLE_DISPLAY" -eq 1 ]]; then
     [[ -e /dev/input/event0 ]] || die "Режим дисплея включён, но /dev/input/event0 отсутствует."
     log "Настраиваю дисплейную службу от имени '$APP_USER'."
     TMP_UNIT="$(mktemp)"
-    trap 'rm -f "$TMP_UNIT"' EXIT
     sed \
         -e "s|@APP_USER@|$APP_USER|g" \
         -e "s|@APP_GROUP@|$APP_GROUP|g" \
@@ -105,7 +140,10 @@ else
     log "Подключить Waveshare позже можно повторным запуском с WALLVISION_MONITOR_DISPLAY=1."
 fi
 
+CHANGES_STARTED=0
 log "Установка файлов WallVision Monitor завершена."
+log "Резервная копия предыдущего состояния: $BACKUP_DIR"
+log "Для ручного отката: sudo bash $SOURCE_DIR/packaging/rollback.sh $BACKUP_ID"
 log "Пользователь '$APP_USER' добавлен в группы video и input; для новых групп может потребоваться перелогин."
 if [[ ! -x "$WIFI_HELPER" ]]; then
     log "ПРЕДУПРЕЖДЕНИЕ: Wi-Fi helper $WIFI_HELPER отсутствует. Установщик не создаёт и не заменяет его."
