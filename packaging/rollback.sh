@@ -16,7 +16,7 @@ BACKUP_ID="$1"
 BACKUP_DIR="$BACKUP_ROOT/$BACKUP_ID"
 [[ -d "$BACKUP_DIR" ]] || die "Резервная копия не найдена: $BACKUP_DIR"
 
-systemctl stop "$SERVICE_NAME" 2>/dev/null || true
+systemctl stop "$SERVICE_NAME" || die "Не удалось остановить службу $SERVICE_NAME; файлы не удалены."
 rm -rf -- "$APP_DIR"
 if [[ -e "$BACKUP_DIR/had_app" ]]; then
     [[ -d "$BACKUP_DIR/app" ]] || die "В резервной копии отсутствует каталог приложения."
