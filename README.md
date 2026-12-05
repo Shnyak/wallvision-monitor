@@ -60,7 +60,7 @@ Before changing the installed application or systemd unit, the installer creates
 sudo bash ./packaging/rollback.sh <backup-id>
 ```
 
-Rollback restores only the Monitor application directory and its systemd unit. It deliberately leaves apt packages and supplementary group membership in place.
+Rollback restores only the Monitor application directory and its systemd unit. It deliberately leaves apt packages and supplementary group membership in place.\n\nTo remove the application and its service without deleting backups, packages, user groups, Wi-Fi helpers or configuration outside the application directory:\n\n```bash\nsudo bash ./packaging/uninstall.sh --yes\n```
 
 The installer deliberately does **not**:
 - edit `/boot/firmware/config.txt`, enable SPI, or install display/touch kernel overlays;
@@ -75,7 +75,7 @@ The Wi-Fi screen calls the legacy helper `/usr/local/sbin/regmon02-wifi-connect`
 
 ```bash
 python3 -m compileall -q .
-bash -n packaging/install.sh packaging/rollback.sh
+bash -n packaging/install.sh packaging/rollback.sh packaging/uninstall.sh
 bash packaging/tests/test-platform.sh
 ```
 
