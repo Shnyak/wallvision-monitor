@@ -27,4 +27,8 @@ jobs:
         run: |
           grep -q '^User=@APP_USER@$' packaging/systemd/wallvision-monitor.service.in
           grep -q '^Group=@APP_GROUP@$' packaging/systemd/wallvision-monitor.service.in
-          grep -q '^WorkingDirectory=@APP_DIR@$' packaging/systemd/wallvision-monitor.service.in
+          grep -q '^WorkingDirectory=@APP_DIR@
+ packaging/systemd/wallvision-monitor.service.in
+          grep -q '^EnvironmentFile=-/etc/default/wallvision-monitor
+ packaging/systemd/wallvision-monitor.service.in
+          ! grep -q '/dev/input/event0' packaging/systemd/wallvision-monitor.service.in

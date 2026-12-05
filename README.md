@@ -26,7 +26,7 @@ cd wallvision-monitor
 sudo bash ./packaging/install.sh
 ```
 
-By default, the installer configures the display service only when `/dev/fb1` and a touchscreen identified by its kernel-reported device name are present. It no longer assumes the touchscreen is `/dev/input/event0`; an explicit stable path can be set with `WALLVISION_MONITOR_TOUCH_DEVICE`. Otherwise it installs the monitor files and dependencies in headless mode without enabling the display service.
+By default, the installer configures the display service only when `/dev/fb1` and a touchscreen identified by its kernel-reported device name are present. It no longer assumes the touchscreen is `/dev/input/event0`; an explicit stable path can be set in `/etc/default/wallvision-monitor` as `WALLVISION_MONITOR_TOUCH_DEVICE=/dev/input/by-path/...`. Otherwise it installs the monitor files and dependencies in headless mode without enabling the display service.
 
 To explicitly skip the Waveshare display:
 
