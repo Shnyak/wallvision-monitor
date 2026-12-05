@@ -39,3 +39,8 @@ wallvision_monitor_find_touch_device() {
     done
     return 1
 }
+
+# Produce an ID accepted by rollback.sh; PID avoids collisions within one second.
+wallvision_monitor_backup_id() {
+    printf '%s-%s\n' "$(date +%Y%m%d%H%M%S)" "$$"
+}
