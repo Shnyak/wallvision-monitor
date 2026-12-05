@@ -7,8 +7,6 @@ SERVICE_NAME="wallvision-monitor.service"
 SERVICE_TEMPLATE="packaging/systemd/wallvision-monitor.service.in"
 WIFI_HELPER="/usr/local/sbin/regmon02-wifi-connect"
 BACKUP_ROOT="/var/backups/wallvision-monitor"
-BACKUP_ID="$(wallvision_monitor_backup_id)"
-BACKUP_DIR="$BACKUP_ROOT/$BACKUP_ID"
 CHANGES_STARTED=0
 TMP_UNIT=""
 
@@ -29,6 +27,8 @@ done
 . /etc/os-release
 # shellcheck disable=SC1091
 . "$SOURCE_DIR/packaging/lib/platform.sh"
+BACKUP_ID="$(wallvision_monitor_backup_id)"
+BACKUP_DIR="$BACKUP_ROOT/$BACKUP_ID"
 ARCH="$(dpkg --print-architecture)"
 wallvision_monitor_validate_platform "${VERSION_CODENAME:-unknown}" "$ARCH" || die "Поддерживаются Raspberry Pi OS / Debian Bookworm или Trixie на armhf/arm64; обнаружено: ${VERSION_CODENAME:-unknown}/$ARCH."
 
