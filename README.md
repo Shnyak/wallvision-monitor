@@ -60,7 +60,13 @@ Before changing the installed application or systemd unit, the installer creates
 sudo bash ./packaging/rollback.sh <backup-id>
 ```
 
-Rollback restores only the Monitor application directory and its systemd unit. It deliberately leaves apt packages and supplementary group membership in place.\n\nTo remove the application and its service without deleting backups, packages, user groups, Wi-Fi helpers or configuration outside the application directory:\n\n```bash\nsudo bash ./packaging/uninstall.sh --yes\n```
+Rollback restores only the Monitor application directory and its systemd unit. It deliberately leaves apt packages and supplementary group membership in place.
+
+To remove the application and its service without deleting backups, packages, user groups, Wi-Fi helpers or configuration outside the application directory:
+
+```bash
+sudo bash ./packaging/uninstall.sh --yes
+```
 
 The installer deliberately does **not**:
 - edit `/boot/firmware/config.txt`, enable SPI, or install display/touch kernel overlays;
