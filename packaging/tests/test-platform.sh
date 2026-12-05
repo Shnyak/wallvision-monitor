@@ -4,6 +4,9 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=../lib/platform.sh
 source "$ROOT/packaging/lib/platform.sh"
 
+backup_id="$(wallvision_monitor_backup_id)"
+[[ "$backup_id" =~ ^[0-9]{14}-[0-9]+$ ]] || { printf "Invalid backup ID: %s\n" "$backup_id" >&2; exit 1; }
+
 for os in bookworm trixie; do
     for arch in armhf arm64; do
         wallvision_monitor_validate_platform "$os" "$arch"
