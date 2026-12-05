@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 permissions:
   contents: read
@@ -19,3 +19,16 @@ jobs:
           python-version: "3.11"
       - name: Compile Python sources
         run: python -m compileall -q .
+      - name: Validate installer shell syntax
+        run: bash -n packaging/install.sh packaging/rollback.sh packaging/uninstall.sh packaging/lib/platform.sh packaging/tests/test-platform.sh packaging/tests/test-uninstall.sh
+      - name: Test OS, architecture and touchscreen policy
+        run: |
+          bash packaging/tests/test-platform.sh
+          bash packaging/tests/test-uninstall.sh
+      - name: Validate systemd template placeholders
+        run: |
+          grep -q '^User=@APP_USER@$' packaging/systemd/wallvision-monitor.service.in
+          grep -q '^Group=@APP_GROUP@$' packaging/systemd/wallvision-monitor.service.in
+          grep -q '^WorkingDirectory=@APP_DIR@$' packaging/systemd/wallvision-monitor.service.in
+          grep -q '^EnvironmentFile=-/etc/default/wallvision-monitor$' packaging/systemd/wallvision-monitor.service.in
+          ! grep -q '/dev/input/event0' packaging/systemd/wallvision-monitor.service.in
