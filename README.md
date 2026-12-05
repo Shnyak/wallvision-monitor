@@ -54,6 +54,14 @@ To skip `apt-get update` when package indexes are already current, set `WALLVISI
 
 ## Important installation boundaries
 
+Before changing the installed application or systemd unit, the installer creates a root-only snapshot under `/var/backups/wallvision-monitor/<id>`. If installation fails after file changes begin, it restores the previous application and service automatically. A successful install prints the backup ID and a manual rollback command:
+
+```bash
+sudo bash ./packaging/rollback.sh <backup-id>
+```
+
+Rollback restores only the Monitor application directory and its systemd unit. It deliberately leaves apt packages and supplementary group membership in place.
+
 The installer deliberately does **not**:
 - edit `/boot/firmware/config.txt`, enable SPI, or install display/touch kernel overlays;
 - change touchscreen calibration or assume that `event0` is a permanent device identifier;
@@ -67,7 +75,7 @@ The Wi-Fi screen calls the legacy helper `/usr/local/sbin/regmon02-wifi-connect`
 
 ```bash
 python3 -m compileall -q .
-bash -n packaging/install.sh
+bash -n packaging/install.sh packaging/rollback.sh
 bash packaging/tests/test-platform.sh
 ```
 
